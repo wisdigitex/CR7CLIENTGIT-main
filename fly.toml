@@ -1,0 +1,63 @@
+# Fly.io application configuration for CR7 Token Bot
+app = "cr7-token-bot"
+primary_region = "iad"  # Washington DC - good for global access
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  # Environment variables for the bot
+  PYTHONUNBUFFERED = "1"
+  LOG_LEVEL = "INFO"
+
+[[mounts]]
+  # Persistent volume for storing transaction history and user data
+  source = "cr7_data"
+  destination = "/app/data"
+
+[http_service]
+  # Optional health check endpoint
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = false
+  auto_start_machines = true
+  min_machines_running = 1
+
+[[vm]]
+  # Resource allocation
+  cpu_kind = "shared"
+  cpus = 1
+  memory_mb = 512
+
+[processes]
+  # Define bot processes
+  real_bot = "python real_monitoring_bot.py"
+  advanced_bot = "python advanced_solscan_bot.py"
+
+[deploy]
+  # Deployment strategy
+  strategy = "rolling"
+
+[[services]]
+  # Health check service
+  internal_port = 8080
+  protocol = "tcp"
+
+  [[services.ports]]
+    handlers = ["http"]
+    port = 80
+
+  [[services.ports]]
+    handlers = ["tls", "http"]
+    port = 443
+
+  [services.concurrency]
+    type = "connections"
+    hard_limit = 25
+    soft_limit = 20
+
+  [[services.tcp_checks]]
+    grace_period = "10s"
+    interval = "30s"
+    restart_limit = 0
+    timeout = "5s"
